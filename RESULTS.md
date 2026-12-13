@@ -23,24 +23,28 @@ Measured with 25% memory free and 1.7 GB of swap in use, so prefill is depressed
 
 | Prompt | Decode | Prefill | TTFT |
 |---|---|---|---|
-| 6,830 | 27.62 tok/s [26.9-28.4] | 332 tok/s [330-334] | 20.6 s |
-| 13,630 | 26.64 tok/s [26.6-26.7] | 531 tok/s [518-545] | 25.7 s |
-| 27,612 | **20.07 tok/s** [19.8-20.4] | 450 tok/s [450-451] | **61.3 s** |
+| 7,570 | **27.59 tok/s** [26.75-28.42] | 326.7 tok/s | 23.2 s |
+| 15,130 | 26.16 tok/s [26.11-26.20] | 308.8 tok/s | 49.0 s |
+| 30,741 | 22.37 tok/s [22.35-22.38] | 265.7 tok/s | **115.7 s** |
 
-Receipt: `m1-8gb-ctx-q8_0-20261213T035927Z`.
+Receipt: `m1-8gb-clean-20261213T060647Z`.
 
-The answer for anyone using this: long context is usable if you read one document once. It is not usable for an agent that re-reads its context every turn, because the first token costs a minute at 27k.
+**Correction.** The first version of this table was contaminated by the server's prompt cache. The prompt salt did not include the context, so the 16k prompt was an exact prefix of the 8k prompt and the server reused it. That version reported prefill *rising* with context, 332 to 531 tok/s, and I explained it as batch chunking. It was cache reuse. With the context in the salt, prefill falls monotonically and TTFT scales linearly, which is what the hardware should do.
 
-The 8k row is consistently slower per token than 16k (332 vs 531). That is counterintuitive, it reproduced, and there is no proven explanation yet. Most likely batch chunking. It is published as measured rather than smoothed.
+The answer for anyone using this: long context is usable if you read one document once. It is not usable for an agent that re-reads its context every turn, because the first token costs nearly two minutes at 30k.
 
-## Concurrency does not scale
+## Concurrency collapses at long context
 
-| Streams | Aggregate |
-|---|---|
-| 1 | 21.67 tok/s |
-| 2 | 21.09 tok/s |
+| Prompt size | 1 stream | 2 streams |
+|---|---|---|
+| 1.8k | 21.67 tok/s | 21.09 tok/s |
+| 8k | 27.40 tok/s | **8.89 tok/s** |
 
-Receipt: `m1-8gb-lfm25-qadq4-20261213T032721Z`. Two agents on an 8 GB Mac each get half the speed. The ceiling is memory bandwidth, and adding a stream does not add bandwidth.
+Two measurements that disagree because they used different prompt sizes, which is the finding. At a short prompt the aggregate is flat: the second stream costs nothing and gains nothing. At an 8k prompt, two streams take three times longer in total than one. The machine is not sharing bandwidth at that size, it is swapping.
+
+So "each stream gets half the speed" was too generous, and it was measured at the wrong size. At a realistic agent context the second stream is a stall, not a split.
+
+Receipts: `m1-8gb-lfm25-qadq4-20261213T032721Z` (1.8k), `m1-8gb-clean-20261213T060647Z` (8k).
 
 ## Endpoint conformance: 7 of 7
 
@@ -56,7 +60,7 @@ Receipt: `m1-8gb-lfm25-qadq4-20261213T032721Z`. Two agents on an 8 GB Mac each g
 | JSON mode | pass, valid JSON |
 | usage block | pass, `prompt_tokens` reported |
 
-Receipt: `receipts/conform-m1-8gb-lfm25-20261213T045356Z.json`.
+Receipt: `receipts/conform-m1-8gb-strict-20261213T060711Z.json`. Two of these checks used to return pass unconditionally, including the usage block; the receipt above is from the version where they can fail.
 
 A 2.6B model on 8 GB issues correct tool calls, including two in parallel, and it declines when nothing needs calling. That is enough to drive an agent on narrow, single-step tasks. What 14B buys is not tool calling, it is planning across many steps without losing the thread.
 
@@ -101,7 +105,7 @@ Two depths is not a recall curve. It says the window is real at 8k, not that it 
 
 Once each fixture's contents went into the prompt, all five passed. The phantom tool call is still a real behavior worth knowing, and it tells you something about this tier: asked to work on a file it cannot see, a 2.6B model tries to read it and then stops generating. But it was a defect in the benchmark, not in the model, and the benchmark is the thing that had to change.
 
-Receipt: `receipts/agentbench-m1-8gb-20261213T054826Z.json`.
+Receipt: `receipts/agentbench-m1-8gb-strict-20261213T060821Z.json`. The run executes generated code, so it now requires `--allow-exec`, scrubs the environment, and runs in its own session.
 
 ## What does not work
 

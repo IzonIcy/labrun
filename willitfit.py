@@ -37,13 +37,15 @@ def config(repo, rev):
     candidates = [repo]
     if repo.endswith("-GGUF"):
         candidates.append(repo[: -len("-GGUF")])
-    candidates.append(repo.split("/")[-1].replace("-GGUF", ""))
     for name in candidates:
-        try:
-            with urllib.request.urlopen(f"{HF}/{name}/resolve/main/config.json", timeout=30) as r:
-                return json.load(r)
-        except Exception:
-            continue
+        for revision in (rev, "main"):
+            try:
+                with urllib.request.urlopen(f"{HF}/{name}/resolve/{revision}/config.json", timeout=30) as r:
+                    cfg = json.load(r)
+                    cfg["__revision__"] = revision
+                    return cfg
+            except Exception:
+                continue
     return {}
 
 
@@ -148,6 +150,7 @@ def main():
         "usable_context_tokens": effective,
         "decode_ceiling_tps": round(decode, 1) if decode else None,
         "config_found": bool(cfg),
+        "config_revision": cfg.get("__revision__"),
     }
     import os
     os.makedirs(args.out, exist_ok=True)

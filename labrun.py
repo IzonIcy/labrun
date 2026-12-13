@@ -275,9 +275,9 @@ def main():
     runs = []
     for ctx in args.contexts:
         try:
-            warm = stream_once(args.base_url, args.model, filler(512, 999, tpw), 8, args.api_key, args.timeout)
+            warm = stream_once(args.base_url, args.model, filler(512, ctx, tpw), 8, args.api_key, args.timeout)
             log.append({"kind": "warmup", "result": warm})
-            reps = [stream_once(args.base_url, args.model, filler(ctx, r + 1, tpw),
+            reps = [stream_once(args.base_url, args.model, filler(ctx, ctx * 64 + r + 1, tpw),
                                 args.max_tokens, args.api_key, args.timeout)
                     for r in range(max(1, args.repeats))]
         except SystemExit as exc:
@@ -309,18 +309,24 @@ def main():
               f"[{row['prefill_tps']['min']:.0f}-{row['prefill_tps']['max']:.0f}]")
 
     ok_runs = [r for r in runs if "decode_tps" in r]
+    ok_runs = [r for r in runs if "decode_tps" in r]
     best = max(ok_runs, key=lambda r: r["decode_tps"]["median"]) if ok_runs else None
     conc = []
     if len(args.concurrency) > 1 or args.concurrency[0] > 1:
-        prompt = filler(min(args.contexts))
-        for n in args.concurrency:
-            c = run_concurrency(args.base_url, args.model, prompt, args.max_tokens,
-                                args.api_key, args.timeout, n)
-            conc.append(c)
-            log.append({"kind": "concurrency", "result": c})
-            print(f"conc {n:>3}  aggregate {c['aggregate_tps']:>7.2f} tok/s  wall {c['wall_s']:.1f}s")
+        try:
+            for n in args.concurrency:
+                prompt = filler(min(args.contexts), min(args.contexts) * 64 + n, tpw)
+                c = run_concurrency(args.base_url, args.model, prompt, args.max_tokens,
+                                    args.api_key, args.timeout, n)
+                conc.append(c)
+                log.append({"kind": "concurrency", "result": c})
+                print(f"conc {n:>3}  aggregate {c['aggregate_tps']:>7.2f} tok/s  wall {c['wall_s']:.1f}s")
+        except SystemExit as exc:
+            conc.append({"error": str(exc)[:300]})
+            print(f"concurrency failed: {str(exc)[:120]}. receipt still written.")
 
-    blob = json.dumps(log, sort_keys=True).encode()
+    log_text = "\n".join(json.dumps(row, sort_keys=True) for row in log) + "\n"
+    blob = log_text.encode()
     receipt = {
         "schema": "labrun/1",
         "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -350,8 +356,7 @@ def main():
     with open(json_path, "w", encoding="utf-8") as fh:
         json.dump(receipt, fh, indent=2)
     with open(log_path, "w", encoding="utf-8") as fh:
-        for row in log:
-            fh.write(json.dumps(row, sort_keys=True) + "\n")
+        fh.write(log_text)
 
     print(f"\nwrote {json_path}")
     print(f"wrote {log_path}")

@@ -54,6 +54,8 @@ def main():
     a, b = load(args.a), load(args.b)
     if a.get("schema") != b.get("schema"):
         sys.exit(f"schemas differ: {a.get('schema')} vs {b.get('schema')}")
+    if a.get("schema") != "labrun/1":
+        sys.exit(f"labdiff only compares labrun/1 receipts, got {a.get('schema')}")
 
     print(f"A  {label(a)}")
     print(f"B  {label(b)}\n")
@@ -61,6 +63,7 @@ def main():
     for ctx in sorted(set(by_context(a)) | set(by_context(b))):
         ra, rb = by_context(a).get(ctx), by_context(b).get(ctx)
         if not ra or not rb:
+            # a context measured in only one receipt is reported, not silently skipped
             side = "only in A" if ra else "only in B"
             print(f"{ctx:>8}  {side}")
             continue

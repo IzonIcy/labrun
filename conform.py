@@ -92,7 +92,9 @@ def check_stream(base, model, timeout):
     resp.close(); conn.close()
     if chunks == 0:
         return False, "no chunks"
-    return True, f"{chunks} chunks, usage {'present' if usage else 'MISSING'}"
+    if not usage:
+        return False, f"{chunks} chunks but no usage block"
+    return True, f"{chunks} chunks, usage present"
 
 
 def check_tools(base, model, timeout):
@@ -135,7 +137,8 @@ def check_json_mode(base, model, timeout):
 
 def check_context(base, model, timeout):
     d = post(base, {"model": model, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1}, timeout)
-    return True, f"prompt_tokens {d.get('usage', {}).get('prompt_tokens')}"
+    n = (d.get("usage") or {}).get("prompt_tokens")
+    return bool(n), f"prompt_tokens {n}"
 
 
 def main():

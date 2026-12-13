@@ -1,6 +1,6 @@
 {
   "schema": "agentbench/1",
-  "date": "2026-12-13T05:48:26Z",
+  "date": "2026-12-13T06:08:21Z",
   "base_url": "http://127.0.0.1:8080/v1",
   "model": "lfm2.5-2.6b",
   "passed": 5,
@@ -11,40 +11,40 @@
       "pass": true,
       "expect": "hi",
       "got": "hi",
-      "stderr": "",
-      "decode_tps": 27.96
+      "code_sha256": "336f365e3407c76220fd9683cb075331635d4b6cfab8a8421f48df0f80c73a13",
+      "decode_tps": 30.62
     },
     {
       "task": "sum_file",
       "pass": true,
       "expect": "10",
       "got": "10",
-      "stderr": "",
-      "decode_tps": 27.4
+      "code_sha256": "4f893db5595ebbddcd6b907d3a0a891c045fc12e393a07a55ed91fcbdced55a6",
+      "decode_tps": 30.1
     },
     {
       "task": "fix_off_by_one",
       "pass": true,
       "expect": "4",
       "got": "4",
-      "stderr": "",
-      "decode_tps": 27.24
+      "code_sha256": "7b945d6476794c00dc09549f7c11645bf1bee323e4d7550444d30b3a2bb1b3fb",
+      "decode_tps": 29.0
     },
     {
       "task": "reverse_string",
       "pass": true,
       "expect": "dcba",
       "got": "dcba",
-      "stderr": "",
-      "decode_tps": 27.62
+      "code_sha256": "9a37aca0f3ed5183db9b8909ec9702ce60d2e87c5a91daac32fe90815fccf84c",
+      "decode_tps": 29.89
     },
     {
       "task": "json_key",
       "pass": true,
       "expect": "7",
       "got": "7",
-      "stderr": "",
-      "decode_tps": 27.1
+      "code_sha256": "fa60ad48693b7e640721803e7858686e59dd969981bf23575f890063d34a3158",
+      "decode_tps": 29.88
     }
   ],
   "notes": [

@@ -13,6 +13,7 @@ the number that decides whether it can hold a coding session together.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -94,20 +95,40 @@ def run_task(task, base, model, timeout, keep, max_tokens=1024):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(code)
 
-        try:
-            proc = subprocess.run([sys.executable, "solution.py"], cwd=workdir,
-                                  capture_output=True, text=True, timeout=30)
-        except subprocess.TimeoutExpired:
-            return {"task": task["name"], "pass": False, "reason": "timeout"}
+        # the child gets a minimal environment and its own session, and its output
+        # goes to a file so a chatty payload cannot exhaust memory here
+        env = {"PATH": "/usr/bin:/bin:/usr/local/bin", "HOME": workdir,
+               "TMPDIR": workdir, "LANG": "C.UTF-8"}
+        out_path = os.path.join(workdir, ".stdout")
+        timed_out = False
+        with open(out_path, "wb") as sink:
+            proc = subprocess.Popen([sys.executable, "solution.py"], cwd=workdir, env=env,
+                                    stdout=sink, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, start_new_session=True)
+            try:
+                proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                try:
+                    os.killpg(os.getpgid(proc.pid), 9)
+                except ProcessLookupError:
+                    pass
+                proc.wait(timeout=5)
 
-        got = proc.stdout.strip()
+        with open(out_path, "rb") as fh:
+            got = fh.read(4096).decode("utf-8", "replace").strip()
+
+        if timed_out:
+            return {"task": task["name"], "pass": False, "reason": "timeout",
+                    "code_sha256": hashlib.sha256(code.encode()).hexdigest()}
+
         ok = got == task["expect"]
         return {
             "task": task["name"],
             "pass": ok,
             "expect": task["expect"],
             "got": got[:80],
-            "stderr": proc.stderr.strip()[:80],
+            "code_sha256": hashlib.sha256(code.encode()).hexdigest(),
             "decode_tps": r["decode_tps"],
         }
     finally:
@@ -124,10 +145,17 @@ def main():
     p.add_argument("--timeout", type=int, default=900)
     p.add_argument("--out", default="receipts")
     p.add_argument("--label", default=None)
+    p.add_argument("--allow-exec", action="store_true",
+                   help="required: this runs model-generated code as your user")
     p.add_argument("--keep", action="store_true", help="keep the temp dirs")
     p.add_argument("--max-tokens", type=int, default=1024)
     p.add_argument("--tasks", nargs="+", default=None, help="run only these task names")
     args = p.parse_args()
+
+    if not args.allow_exec:
+        sys.exit("refusing to run: agentbench executes model-generated code as your user.\n"
+                 "There is no sandbox. Point it only at an endpoint you control, and pass --allow-exec\n"
+                 "if you accept that. Model output can read your files, your environment, and the network.")
 
     tasks = [t for t in TASKS if not args.tasks or t["name"] in args.tasks]
     rows = []

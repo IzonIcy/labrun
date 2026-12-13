@@ -1,0 +1,147 @@
+{
+  "schema": "labrun/1",
+  "date": "2026-12-13T06:06:47Z",
+  "hardware": "Apple M1 8GB, Macmini9,1, macOS 27.3",
+  "model": "lfm2.5-2.6b",
+  "revision": "84022ce711b28455e8c4fc364ce68c00cf995875",
+  "engine": "llama.cpp 1.1.1 Metal, -fa on, q8_0 KV, ctx 32768",
+  "kv_type": "q8_0",
+  "vram_mb": null,
+  "base_url": "http://127.0.0.1:8080/v1",
+  "max_tokens": 128,
+  "decode_definition": "(completion_tokens - 1) / time between first and last streamed token",
+  "prefill_definition": "prompt_tokens / time to first token, includes network and queue",
+  "runs": [
+    {
+      "requested_context": 8192,
+      "n": 2,
+      "prompt_tokens": 7570,
+      "prompt_tokens_source": "server",
+      "ttft_s": {
+        "median": 23.18,
+        "min": 22.75,
+        "max": 23.6,
+        "all": [
+          23.604,
+          22.752
+        ]
+      },
+      "decode_tps": {
+        "median": 27.59,
+        "min": 26.75,
+        "max": 28.42,
+        "all": [
+          26.75,
+          28.42
+        ]
+      },
+      "prefill_tps": {
+        "median": 326.7,
+        "min": 320.7,
+        "max": 332.7,
+        "all": [
+          320.7,
+          332.7
+        ]
+      }
+    },
+    {
+      "requested_context": 16384,
+      "n": 2,
+      "prompt_tokens": 15130,
+      "prompt_tokens_source": "server",
+      "ttft_s": {
+        "median": 49.01,
+        "min": 48.98,
+        "max": 49.03,
+        "all": [
+          48.983,
+          49.029
+        ]
+      },
+      "decode_tps": {
+        "median": 26.16,
+        "min": 26.11,
+        "max": 26.2,
+        "all": [
+          26.2,
+          26.11
+        ]
+      },
+      "prefill_tps": {
+        "median": 308.75,
+        "min": 308.6,
+        "max": 308.9,
+        "all": [
+          308.9,
+          308.6
+        ]
+      }
+    },
+    {
+      "requested_context": 32768,
+      "n": 2,
+      "prompt_tokens": 30741,
+      "prompt_tokens_source": "server",
+      "ttft_s": {
+        "median": 115.71,
+        "min": 115.55,
+        "max": 115.86,
+        "all": [
+          115.551,
+          115.862
+        ]
+      },
+      "decode_tps": {
+        "median": 22.37,
+        "min": 22.35,
+        "max": 22.38,
+        "all": [
+          22.38,
+          22.35
+        ]
+      },
+      "prefill_tps": {
+        "median": 265.65,
+        "min": 265.3,
+        "max": 266.0,
+        "all": [
+          266.0,
+          265.3
+        ]
+      }
+    }
+  ],
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "wall_s": 4.671,
+      "aggregate_tps": 27.4,
+      "per_stream_tps": [
+        28.44
+      ],
+      "ttft_s": [
+        0.202
+      ]
+    },
+    {
+      "concurrency": 2,
+      "wall_s": 28.8,
+      "aggregate_tps": 8.89,
+      "per_stream_tps": [
+        16.87,
+        21.95
+      ],
+      "ttft_s": [
+        21.196,
+        23.013
+      ]
+    }
+  ],
+  "best_decode_tps": 27.59,
+  "tokens_per_word": 1.676,
+  "notes": [
+    "Prompt salt includes the context, so no run shares a prefix with another. Replaces the 2026-12-13 03:59 receipt."
+  ],
+  "log_sha256": "661b433c5898d3c18b289ce16b1859378666de52a19b0f5c7ad773e6e175a9ef"
+}

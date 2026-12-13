@@ -47,7 +47,11 @@ def main():
     else:
         best = max(runs, key=lambda x: x.get("requested_context") or 0)
 
-    ctx = args.ctx or best.get("requested_context")
+    if args.ctx and abs((best.get("requested_context") or 0) - args.ctx) > 0.05 * args.ctx:
+        sys.exit(f"no row measured ctx {args.ctx}; closest is {best.get('requested_context')}. "
+                 "Refusing to claim a context this receipt does not contain.")
+
+    ctx = best.get("requested_context") or args.ctx
     tps = med(best["decode_tps"])
     prefill = med(best["prefill_tps"])
 
@@ -55,7 +59,9 @@ def main():
         "at": (r.get("date") or datetime.now(timezone.utc).strftime("%Y-%m-%d"))[:10],
         "on": "owner",
         "gpu": r.get("hardware", "unspecified"),
-        "gates": "load chat reasoning tools context speed",
+        # only what a labrun receipt can show: it loaded a model, answered, reached a
+        # context, and decoded at speed. Tools, reasoning and recall live in other receipts.
+        "gates": "load chat context speed",
         "tps": round(tps, 1),
         "prefill": round(prefill, 1),
         "served": args.served or r.get("model", args.model),
