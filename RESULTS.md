@@ -1,0 +1,81 @@
+# Results
+
+Every number below comes from a receipt in `receipts/`, measured on the machine described, on the date given. Each receipt holds the command arguments, the context, the quantization, and a sha256 of the raw log.
+
+Machine: Mac mini (Macmini9,1), Apple M1, 8 GB unified memory, 68.25 GB/s, macOS 27.3.
+Runtime: llama.cpp 1.1.1, Homebrew, Metal backend.
+Model: `LiquidAI/LFM2.5-2.6B-GGUF` QAD-Q4_0 at revision `84022ce`, 1.59 GB.
+
+## What it does
+
+| Prompt | Decode | Prefill | Time to first token | Receipt |
+|---|---|---|---|---|
+| 13 tokens | 26.26 tok/s | — | 0.40 s | `m1-8gb-lfm25-qadq4-20261213T032721Z` |
+| 1,834 | 20.88 tok/s | 1,772 tok/s | 1.03 s | same, f16 KV, 8k window |
+| 3,658 | 22.32 tok/s | 504 tok/s | 7.26 s | same |
+| 7,306 | **22.83 tok/s** | 463 tok/s | 15.77 s | same |
+
+Measured with 25% memory free and 1.7 GB of swap in use, so prefill is depressed. Decode is stable across context, which is what you expect from a bandwidth-bound machine.
+
+## How much context actually fits
+
+32k fits. No OOM, no abort, with `-ctk q8_0 -ctv q8_0` on a 32,768 window. Two repeats per row, medians with range.
+
+| Prompt | Decode | Prefill | TTFT |
+|---|---|---|---|
+| 6,830 | 27.62 tok/s [26.9-28.4] | 332 tok/s [330-334] | 20.6 s |
+| 13,630 | 26.64 tok/s [26.6-26.7] | 531 tok/s [518-545] | 25.7 s |
+| 27,612 | **20.07 tok/s** [19.8-20.4] | 450 tok/s [450-451] | **61.3 s** |
+
+Receipt: `m1-8gb-ctx-q8_0-20261213T035927Z`.
+
+The answer for anyone using this: long context is usable if you read one document once. It is not usable for an agent that re-reads its context every turn, because the first token costs a minute at 27k.
+
+The 8k row is consistently slower per token than 16k (332 vs 531). That is counterintuitive, it reproduced, and there is no proven explanation yet. Most likely batch chunking. It is published as measured rather than smoothed.
+
+## Concurrency does not scale
+
+| Streams | Aggregate |
+|---|---|
+| 1 | 21.67 tok/s |
+| 2 | 21.09 tok/s |
+
+Receipt: `m1-8gb-lfm25-qadq4-20261213T032721Z`. Two agents on an 8 GB Mac each get half the speed. The ceiling is memory bandwidth, and adding a stream does not add bandwidth.
+
+## Tool calling works
+
+Three cases against an OpenAI-compatible `tools` schema, `tool_choice: auto`, temperature 0:
+
+| Prompt | Expected | Result |
+|---|---|---|
+| Weather in Warsaw | `get_weather` | pass, `{"city":"Warsaw"}` |
+| Read /etc/hosts | `read_file` | pass, `{"path":"/etc/hosts"}` |
+| Capital of France, no tool | no call | pass |
+
+3 of 3, including the case where it should decline. A 2.6B model on 8 GB is enough to drive an agent that calls one tool at a time. It is not enough to plan across many steps, which is what a 14B buys you.
+
+## What does not work
+
+`-ctk f8_e4m3 -ctv f8_e4m3` aborts at load on Metal:
+
+```
+src/ggml-backend.cpp:1372: pre-allocated tensor (cache_k_l2 (view)) in a buffer (MTL0) that cannot run the operation (SET_ROWS)
+```
+
+Reported upstream in [llama.cpp #32270](https://github.com/ggml-org/llama.cpp/issues/32270#issuecomment-7665653602) with no draft model attached, which narrows it to the KV type alone. `q8_0` KV works on the same build, so that is the workaround for anyone on 8 GB.
+
+## Reproduce it
+
+```bash
+./run-local.sh                      # serves the measured config on 127.0.0.1:8080
+python3 labrun.py --smoke --model lfm2.5-2.6b
+python3 labrun.py --model lfm2.5-2.6b --hardware "Apple M1 8GB" \
+  --engine "llama.cpp 1.1.1 Metal" --contexts 8192 16384 32768 \
+  --repeats 2 --concurrency 1 2 --out receipts --label my-run
+```
+
+## Next
+
+- Quantization ladder on this card: Q4_0 vs Q4_K_M vs Q5_K_M vs Q8_0, quality by KL and speed by receipt.
+- The same model on 16 GB and 24 GB hardware, to find where the tier changes.
+- MI300X campaign, when the AMD credits land.

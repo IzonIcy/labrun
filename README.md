@@ -6,6 +6,8 @@ Most local-model numbers on the internet cannot be checked. Someone reports 40 t
 
 Python 3 standard library only, no install step, so it runs the same on your Mac and on a rented GPU.
 
+Start with [RESULTS.md](RESULTS.md) for what the harness has measured so far.
+
 ## Smoke test first
 
 ```bash
