@@ -60,6 +60,23 @@ Receipt: `receipts/conform-m1-8gb-lfm25-20261213T045356Z.json`.
 
 A 2.6B model on 8 GB issues correct tool calls, including two in parallel, and it declines when nothing needs calling. That is enough to drive an agent on narrow, single-step tasks. What 14B buys is not tool calling, it is planning across many steps without losing the thread.
 
+## Quantization ladder
+
+Same flags for every row: `-ngl 99 -fa on -ctk q8_0 -ctv q8_0`, three repetitions. Perplexity on wikitext-2 test, 32 chunks of 512 tokens, default KV. Every file's sha256 was checked against the Hugging Face object hash before measuring.
+
+| Quant | Size | Decode | Perplexity |
+|---|---|---|---|
+| Q4_K_M | 1.55 GiB | 29.78 ± 1.28 tok/s | **37.94 ± 1.63** |
+| QAD-Q4_0 | 1.48 GiB | **30.23 ± 0.17 tok/s** | 39.80 ± 1.69 |
+| Q8_0 | 2.67 GiB | 19.24 ± 0.11 tok/s | **45.96 ± 2.05** |
+| Q5_K_M | 1.80 GiB | 26.43 ± 0.84 tok/s | 48.54 at 8 chunks, not remeasured |
+
+**Q8_0 is 21% worse on perplexity than Q4_K_M, and it is also 36% slower.** That is backwards from what higher bits are supposed to buy, the gap is eleven times the reported error, and the files are verified intact against the publisher's hashes. So it is not a bad download.
+
+Cause unknown. Candidates: a llama.cpp 1.1.1 conversion issue on LFM2's hybrid convolution-attention layers, or a difference in how the published Q8_0 was produced. Reported to the model repo rather than asserted as a llama.cpp bug.
+
+What it means for anyone on this hardware: **use Q4_K_M.** It is the fastest of the high-quality options, the smallest, and it measured best. Do not assume Q8_0 is the safe choice on this architecture.
+
 ## What does not work
 
 `-ctk f8_e4m3 -ctv f8_e4m3` aborts at load on Metal:
