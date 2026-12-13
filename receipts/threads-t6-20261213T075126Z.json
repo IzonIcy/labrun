@@ -1,0 +1,60 @@
+{
+  "schema": "labrun/1",
+  "date": "2026-12-13T07:51:26Z",
+  "hardware": "unspecified",
+  "model": "lfm2.5-2.6b",
+  "revision": "unspecified",
+  "engine": "unspecified",
+  "kv_type": "unspecified",
+  "vram_mb": null,
+  "base_url": "http://127.0.0.1:8080/v1",
+  "max_tokens": 256,
+  "decode_definition": "(completion_tokens - 1) / time between first and last streamed token",
+  "prefill_definition": "prompt_tokens / time to first token, includes network and queue",
+  "runs": [
+    {
+      "requested_context": 2048,
+      "n": 3,
+      "prompt_tokens": 1900,
+      "prompt_tokens_source": "server",
+      "cached_tokens": 0,
+      "ttft_s": {
+        "median": 5.32,
+        "min": 5.3,
+        "max": 5.37,
+        "all": [
+          5.315,
+          5.366,
+          5.305
+        ]
+      },
+      "decode_tps": {
+        "median": 31.42,
+        "min": 31.17,
+        "max": 32.0,
+        "all": [
+          31.17,
+          31.42,
+          32.0
+        ]
+      },
+      "prefill_tps": {
+        "median": 357.5,
+        "min": 354.1,
+        "max": 358.2,
+        "all": [
+          357.5,
+          354.1,
+          358.2
+        ]
+      }
+    }
+  ],
+  "concurrency": [],
+  "best_decode_tps": 31.42,
+  "tokens_per_word": 1.768,
+  "notes": [
+    "server flags: -t 6"
+  ],
+  "log_sha256": "dbeadd41ec6d725e53f0eaab5a666154526f90307ac4fa3be488fe48f93fee51"
+}

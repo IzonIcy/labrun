@@ -120,6 +120,32 @@ An earlier version of this page claimed **2 of 2 at 8k**. That number was produc
 
 The score was measuring `max_tokens`, not the context window. The default is now 256, every receipt records `max_tokens`, and the table above was produced after the fix. The receipts from the broken era stay committed next to the good ones so the two are distinguishable. They are the four files whose receipt records no `max_tokens`, starting with `receipts/needle-m1-8gb-8k-20261213T062603Z.json` and including the one 128k request the server rejected for exceeding the window.
 
+## Thread count does nothing once the model is on the GPU
+
+Nine server configurations, same 2,048-token prompt, same 256-token answer, three runs each, medians:
+
+| Server flag | Decode | Prefill |
+|---|---|---|
+| `-t 1` | 32.01 tok/s | 361.9 tok/s |
+| `-t 2` | 32.17 | 362.9 |
+| `-t 4` | 32.09 | 361.8 |
+| `-t 6` | 31.42 | 357.5 |
+| `-t 8` | 32.08 | 360.0 |
+| `-ub 256` | 32.05 | 380.3 |
+| `-ub 512` | 32.13 | 363.1 |
+| `-ub 1024` | 32.10 | 340.4 |
+| `-ub 2048` | 31.77 | 315.7 |
+
+Decode moves less than three percent between one thread and eight. With `-ngl 99` every layer sits on the Metal GPU, so `-t` only governs the host side, and the host is not the bottleneck. Most thread-count advice dates from the CPU-only era and does not apply here.
+
+Batch size moved prefill from 316 to 380 tok/s and the ordering is monotonic in `-ub`, but the prompts were also not the same length (1,795 to 1,910 tokens across configs), so some of that is fixed cost amortized over a longer prompt rather than a real tuning win. Not worth tuning on this hardware.
+
+## What fraction of peak bandwidth the machine actually reaches
+
+68.25 GB/s divided by the 1.59 GB model is 42.9 tok/s at 100 percent of bandwidth. The measured 32.09 at a 1,910-token prompt is **75 percent**. At 30,741 tokens, 27.59 tok/s is **64 percent**. The gap between those two is KV cache reads growing with context.
+
+That fraction is a property of llama.cpp on this chip, not a constant of nature. Applying it to other hardware is where careless arithmetic goes wrong, and the same arithmetic suggests why: a published GB10 measurement of 8.97 tok/s on a 32B model, if that model is 18.5 GB at 4-bit, implies about 61 percent of its 273 GB/s. A different engine on a different stack reaching a different fraction of peak is a software result, not a law about silicon.
+
 ## A 2.6B model passes 5 of 5 small coding tasks
 
 `agentbench.py`, five tasks in throwaway directories: print a fixed string, sum integers from a file, fix an off-by-one, reverse a string, read a key from JSON. **5 of 5.**
