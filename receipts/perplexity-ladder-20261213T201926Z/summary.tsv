@@ -1,0 +1,7 @@
+q8_0	/Users/ryanbahadori/Models/LFM2.5-2.6B-Q8_0.gguf	0.58.738.729 I Final estimate: PPL = 45.9570 +/- 2.04795
+q5_k_m	/Users/ryanbahadori/Models/LFM2.5-2.6B-Q5_K_M.gguf	1.03.369.623 I Final estimate: PPL = 47.0268 +/- 2.10200
+q6_k_fresh	/Users/ryanbahadori/.capy/work/ppl/fresh-Q6_K.gguf	1.00.167.406 I Final estimate: PPL = 46.6502 +/- 2.08187
+q4_k_m	/Users/ryanbahadori/Models/LFM2.5-2.6B-Q4_K_M.gguf	0.59.752.232 I Final estimate: PPL = 37.9367 +/- 1.62649
+q4_k_m_fresh	/Users/ryanbahadori/.capy/work/ppl/fresh-Q4_K_M.gguf	1.01.218.731 I Final estimate: PPL = 37.6869 +/- 1.61365
+qad_q4_0	/Users/ryanbahadori/Models/LFM2.5-2.6B-QAD-Q4_0.gguf	1.00.226.771 I Final estimate: PPL = 39.7988 +/- 1.69367
+f16	/Users/ryanbahadori/.capy/work/ppl/f16/LFM2.5-2.6B-F16.gguf	7.19.085.580 I Final estimate: PPL = 46.4083 +/- 2.07132

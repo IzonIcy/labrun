@@ -1,0 +1,73 @@
+{
+  "schema": "perplexity-ladder/1",
+  "corpus": "wikitext-2-raw/wiki.test.raw",
+  "context": 512,
+  "chunks": 32,
+  "command": "llama-perplexity -m <file> -f wikitext-2-raw/wiki.test.raw -c 512 --chunks 32 -ngl 99 -fa on",
+  "note": "f16 measured on CPU (-ngl 0 -t 4) because 5.4 GB does not fit on the GPU beside the context",
+  "rows": [
+    {
+      "label": "q4_k_m_fresh",
+      "file": "/Users/ryanbahadori/.capy/work/ppl/fresh-Q4_K_M.gguf",
+      "file_sha256": "27302a0ad2af343cf49d68d5e5d3fc5fc75e05dbc912fb5bee1fcba05e66f02e",
+      "perplexity": 37.6869,
+      "stderr": 1.61365,
+      "log": "q4_k_m_fresh.log",
+      "log_sha256": "811d7fa2c4529990f2e310002a49e42682bc4d1b3bef8b6e2b14c40dedd8ae0a"
+    },
+    {
+      "label": "q4_k_m",
+      "file": "/Users/ryanbahadori/Models/LFM2.5-2.6B-Q4_K_M.gguf",
+      "file_sha256": "02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed",
+      "perplexity": 37.9367,
+      "stderr": 1.62649,
+      "log": "q4_k_m.log",
+      "log_sha256": "44fb5a51be526e8aaa5b738daf9ea456a65d14aace3a7b5a4a80a5fb2c4d4c32"
+    },
+    {
+      "label": "qad_q4_0",
+      "file": "/Users/ryanbahadori/Models/LFM2.5-2.6B-QAD-Q4_0.gguf",
+      "file_sha256": "a247afd6414918eac8e520a9e6137dc271235461ecbe1180462221d5b8d40b03",
+      "perplexity": 39.7988,
+      "stderr": 1.69367,
+      "log": "qad_q4_0.log",
+      "log_sha256": "6335c0b6ef901fd3e06150c655c1ed86886e1523cb9602997a43f67284f42622"
+    },
+    {
+      "label": "q8_0",
+      "file": "/Users/ryanbahadori/Models/LFM2.5-2.6B-Q8_0.gguf",
+      "file_sha256": "1e22128dfa128bdfb684da167e74e072d0a056baa7d06d9f280291e2839b0fc9",
+      "perplexity": 45.957,
+      "stderr": 2.04795,
+      "log": "q8_0.log",
+      "log_sha256": "6e7c0d97369b47190c420d8ec9537981d29cf46a3926fc5dcbc7cfbb8d86494e"
+    },
+    {
+      "label": "f16",
+      "file": "/Users/ryanbahadori/.capy/work/ppl/f16/LFM2.5-2.6B-F16.gguf",
+      "file_sha256": "e041c231351185eb390f9c417d3bfd1815869a50a8589f3f86e5b9add3c529f1",
+      "perplexity": 46.4083,
+      "stderr": 2.07132,
+      "log": "f16.log",
+      "log_sha256": "0fbe06d2a422a234a7b0f947eadef9887095a8cdb25be46402d61efead38e4ff"
+    },
+    {
+      "label": "q6_k_fresh",
+      "file": "/Users/ryanbahadori/.capy/work/ppl/fresh-Q6_K.gguf",
+      "file_sha256": "38736fdf0e6b1d38d5e63fba5781afb206fc06e0bc2fab2da69adfa1079d2df2",
+      "perplexity": 46.6502,
+      "stderr": 2.08187,
+      "log": "q6_k_fresh.log",
+      "log_sha256": "fd8110627e22fb513dd33d336baddb4a60b772837b98a46895941b1098bf866d"
+    },
+    {
+      "label": "q5_k_m",
+      "file": "/Users/ryanbahadori/Models/LFM2.5-2.6B-Q5_K_M.gguf",
+      "file_sha256": "17ce54cc676e15e572adebfeeed8da6abd12b0f68d595be19b59e662476c21b3",
+      "perplexity": 47.0268,
+      "stderr": 2.102,
+      "log": "q5_k_m.log",
+      "log_sha256": "54ddd49a81f53310836ef54eae8d0d315a3137bd199b2e8f50ea6a3d038fa6c5"
+    }
+  ]
+}

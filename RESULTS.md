@@ -73,13 +73,41 @@ Same flags for every row: `-ngl 99 -fa on -ctk q8_0 -ctv q8_0`, three repetition
 | Q4_K_M | 1.55 GiB | 29.78 ± 1.28 tok/s | **37.94 ± 1.63** |
 | QAD-Q4_0 | 1.48 GiB | **30.23 ± 0.17 tok/s** | 39.80 ± 1.69 |
 | Q8_0 | 2.67 GiB | 19.24 ± 0.11 tok/s | **45.96 ± 2.05** |
-| Q5_K_M | 1.80 GiB | 26.43 ± 0.84 tok/s | 48.54 at 8 chunks, not remeasured |
+| Q5_K_M | 1.80 GiB | 26.43 ± 0.84 tok/s | 47.03 ± 2.10 |
 
 **Q8_0 is 21% worse on perplexity than Q4_K_M, and it is also 36% slower.** That is backwards from what higher bits are supposed to buy, the gap is eleven times the reported error, and the files are verified intact against the publisher's hashes. So it is not a bad download.
 
-Cause unknown. Candidates: a llama.cpp 1.1.1 conversion issue on LFM2's hybrid convolution-attention layers, or a difference in how the published Q8_0 was produced. Reported to the model repo rather than asserted as a llama.cpp bug.
+### Chasing it down
 
-What it means for anyone on this hardware: **use Q4_K_M.** It is the fastest of the high-quality options, the smallest, and it measured best. Do not assume Q8_0 is the safe choice on this architecture.
+Seven files measured on wikitext-2 test, 32 chunks of 512 tokens, one command, every row logged:
+
+| Weights | Perplexity |
+|---|---|
+| Q4_K_M, quantized here from F16 | **37.69 ± 1.61** |
+| Q4_K_M, published | **37.94 ± 1.63** |
+| QAD-Q4_0, published | 39.80 ± 1.69 |
+| Q8_0, published | 45.96 ± 2.05 |
+| F16, full precision | 46.41 ± 2.07 |
+| Q6_K, quantized here from F16 | 46.65 ± 2.08 |
+| Q5_K_M, published | 47.03 ± 2.10 |
+
+Receipts: `receipts/perplexity-ladder-20261213T201926Z/`, one log per row plus `ladder.json` with the sha256 of each log and each model file. F16 ran on the CPU because 5.4 GB of weights do not fit on the GPU beside the context.
+
+**What the table says.** It is not that high precision is worse than low precision. It is that **only four-bit files score well**, and Q5_K_M, a K-quant with more bits than Q4_K_M, is the worst file in the set. The moment the representation goes above four bits the model loses about four perplexity points and never gets them back, through five bits, six, eight and sixteen.
+
+**Five explanations tested and eliminated**, each with a measurement:
+
+- *The published file is corrupt.* Quantizing Q8_0 here from the publisher's own F16 produces a **byte-identical file**, same sha256. Quantizing Q4_K_M from the same source reproduces their 37.94 within 0.7 percent.
+- *Quantized KV cache.* Same file, default cache 45.957, `q8_0` cache 45.979. The cache moves perplexity by a hundredth of the error bar.
+- *A Metal kernel bug.* Both files ran on the CPU with no GPU at all and returned the same numbers to four decimal places.
+- *Flash attention.* With `-fa off`, Q8_0 gives 45.955 and Q4_K_M gives 37.934 against 45.957 and 37.937 with it on.
+- *Text-specific luck.* On wikitext-2 valid the gap narrows but holds: 40.33 for Q4_K_M against 46.36 for Q8_0.
+
+Model metadata is identical across the files, tensor shapes are identical, and the per-chunk loss shows a uniform fifteen percent deficit from the second chunk onward rather than a handful of catastrophic windows.
+
+**Mechanism: unresolved, and the dose response is the clue.** A uniform gap that grows with sequence position, in a hybrid architecture with convolution layers that carry state forward, points at accumulated error in the recurrent path rather than a single bad tensor. Why four-bit coarsening would suppress that and five-bit would not is a question this page cannot answer yet, and I would rather write that down than invent a reason.
+
+What it means for anyone on this hardware: **use Q4_K_M.** It is the fastest of the high-quality options, the smallest, and it measured best. Do not assume Q8_0 is the safe choice on this architecture, and do not assume the ladder is monotonic anywhere else either until you have measured it.
 
 ## The model was trained for 131k, not 32k
 
