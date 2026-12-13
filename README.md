@@ -1,0 +1,65 @@
+# labrun
+
+Benchmark an OpenAI-compatible endpoint and write a receipt.
+
+Most local-model numbers on the internet cannot be checked. Someone reports 40 tok/s and there is no way to know the context length, the quantization, the engine, or whether the prompt was cached. This writes a JSON file with all of that plus a hash of the raw log, so another person can rerun it and disagree with you in public.
+
+Python 3 standard library only, no install step, so it runs the same on your Mac and on a rented GPU.
+
+## Smoke test first
+
+```bash
+python3 labrun.py --smoke --model <model-name> --base-url http://127.0.0.1:8000/v1
+```
+
+It sends "Say OK." and prints one JSON object. If this fails, nothing after it will work.
+
+## A measured run
+
+```bash
+python3 labrun.py \
+  --base-url http://127.0.0.1:8000/v1 \
+  --model glm-5.3-flash \
+  --hardware "1x MI300X 192GB" \
+  --engine "vLLM ROCm $(vllm --version 2>/dev/null | tail -1)" \
+  --revision <hf-commit-sha> \
+  --kv-type fp8 \
+  --vram-mb 191000 \
+  --contexts 8192 32768 131072 262144 \
+  --concurrency 1 2 4 8 \
+  --max-tokens 256 \
+  --out receipts \
+  --label mi300x-glm53flash
+```
+
+On a remote box, copy it over first:
+
+```bash
+scp labrun.py user@<instance>:/workspace/
+```
+
+## What it writes
+
+`receipts/<label>-<timestamp>.json` holds the summary. `receipts/<label>-<timestamp>.jsonl` holds every request in order. `log_sha256` hashes the JSONL, which is what makes the receipt checkable by someone who was not there.
+
+Fields that matter:
+
+| Field | Meaning |
+|---|---|
+| `prompt_tokens` | What the server counted, not what you asked for |
+| `prompt_tokens_source` | `server` or `estimate`. If it says estimate, the server sent no usage block |
+| `ttft_s` | Request sent to first streamed token |
+| `decode_tps` | `(completion_tokens - 1) / span`, span measured from first to last streamed token |
+| `prefill_tps` | `prompt_tokens / ttft`. Includes network and queue time, so it is a floor, not a ceiling |
+| `concurrency[].aggregate_tps` | All streams' completion tokens divided by wall time |
+
+## Four ways to produce a wrong number
+
+1. **Prefix caching.** Repeated filler text gets cached and prefill looks impossibly fast. This generator numbers every line so no two lines share a long prefix. If your server has prefix caching on, say so in the receipt or turn it off for that run.
+2. **No warmup.** The first request after a model load pays for CUDA graph capture and kernel autotune. The harness sends a warmup before each context, and the warmup is excluded from the run.
+3. **Truncated context.** If `prompt_tokens` is well below `requested_context` for the large contexts, the server clipped you. That is a finding, not a failure. Write it down.
+4. **Billing while idle.** On a cloud GPU, a stopped instance still bills for the disk. Destroy it, do not stop it.
+
+## Reading the result
+
+Decode is bounded by memory bandwidth divided by bytes read per token. If you get 40 tok/s on a 4-bit model where the roofline says 400, you are not compute-bound, you are offloading or swapping. If prefill is the slow part, the context is too long for your compute, not your memory. Those are different fixes.
