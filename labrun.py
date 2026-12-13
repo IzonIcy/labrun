@@ -17,6 +17,8 @@ import hashlib
 import http.client
 import json
 import os
+import random
+import statistics
 import sys
 import threading
 import time
@@ -24,25 +26,36 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 WORDS_PER_TOKEN = 1.35
-CONTEXT_FILL = 0.9
+CONTEXT_FILL = 0.85
+RUN_SALT = random.randrange(1, 10**6)
 
 
-def filler(target_tokens):
-    """Unique numbered lines, so prefix caching cannot inflate prefill.
+def build_text(n_words, salt=0):
+    """Unique numbered lines, so prefix caching cannot serve a prefix.
 
-    Fills to 90% of the target because the chat template and the generated
-    tokens also count against the context window.
+    The salt goes into every line, which is why the token-per-word ratio has to
+    be calibrated against the server instead of assumed.
     """
+    tag = f"{RUN_SALT:x}{salt:x}"
     lines = []
     words = 0
     i = 0
-    want = int(target_tokens * CONTEXT_FILL / WORDS_PER_TOKEN)
-    while words < want:
-        line = f"Line {i}: the sensor reads a value that drifts with every pass."
+    while words < n_words:
+        line = f"L{tag}-{i}: the sensor reads a value that drifts with every pass."
         lines.append(line)
         words += len(line.split())
         i += 1
     return "\n".join(lines)
+
+
+def filler(target_tokens, salt, tokens_per_word):
+    """Fills to 85% of the target; the template and the output share the window."""
+    return build_text(int(target_tokens * CONTEXT_FILL / tokens_per_word), salt)
+
+
+def calibrate(base, model, api_key, timeout):
+    r = stream_once(base, model, build_text(500, salt=7), 1, api_key, timeout)
+    return r["prompt_tokens"] / 500.0
 
 
 def conn_for(parts, timeout):
@@ -179,6 +192,8 @@ def main():
     p.add_argument("--contexts", nargs="+", type=int, default=[8192])
     p.add_argument("--concurrency", nargs="+", type=int, default=[1])
     p.add_argument("--max-tokens", type=int, default=256)
+    p.add_argument("--repeats", type=int, default=1, help="runs per context; medians are reported")
+    p.add_argument("--tokens-per-word", type=float, default=None, help="skip calibration")
     p.add_argument("--timeout", type=int, default=1800)
     p.add_argument("--out", default="receipts")
     p.add_argument("--label", default=None)
@@ -191,28 +206,47 @@ def main():
         print(json.dumps(r, indent=2))
         return
 
+    tpw = args.tokens_per_word or calibrate(args.base_url, args.model, args.api_key, args.timeout)
+    print(f"calibrated {tpw:.3f} tokens per word")
     log = []
     runs = []
     for ctx in args.contexts:
-        prompt = filler(ctx)
         try:
-            warm = stream_once(args.base_url, args.model, "Warmup.", 8, args.api_key, args.timeout)
+            warm = stream_once(args.base_url, args.model, filler(512, 999, tpw), 8, args.api_key, args.timeout)
             log.append({"kind": "warmup", "result": warm})
-            r = stream_once(args.base_url, args.model, prompt, args.max_tokens, args.api_key, args.timeout)
+            reps = [stream_once(args.base_url, args.model, filler(ctx, r + 1, tpw),
+                                args.max_tokens, args.api_key, args.timeout)
+                    for r in range(max(1, args.repeats))]
         except SystemExit as exc:
             runs.append({"requested_context": ctx, "error": str(exc)})
             log.append({"kind": "context", "requested_context": ctx, "error": str(exc)})
             print(f"ctx {ctx:>7}  FAILED  {str(exc)[:120]}")
             continue
-        r["requested_context"] = ctx
-        runs.append(r)
-        log.append({"kind": "context", "requested_context": ctx, "result": r})
-        print(f"ctx {ctx:>7}  prompt {r['prompt_tokens']:>7}  "
-              f"ttft {r['ttft_s']:>7.2f}s  decode {r['decode_tps']:>6.2f}  "
-              f"prefill {r['prefill_tps']:>8.1f}")
+
+        def stats(key):
+            vals = [r[key] for r in reps]
+            return {"median": round(statistics.median(vals), 2),
+                    "min": round(min(vals), 2), "max": round(max(vals), 2), "all": vals}
+
+        row = {
+            "requested_context": ctx,
+            "n": len(reps),
+            "prompt_tokens": int(statistics.median([r["prompt_tokens"] for r in reps])),
+            "prompt_tokens_source": reps[0]["prompt_tokens_source"],
+            "ttft_s": stats("ttft_s"),
+            "decode_tps": stats("decode_tps"),
+            "prefill_tps": stats("prefill_tps"),
+        }
+        runs.append(row)
+        log.append({"kind": "context", "result": {"requested_context": ctx, "repeats": reps}})
+        print(f"ctx {ctx:>7}  prompt {row['prompt_tokens']:>7}  n {row['n']}  "
+              f"ttft {row['ttft_s']['median']:>7.2f}s  "
+              f"decode {row['decode_tps']['median']:>6.2f} [{row['decode_tps']['min']:.1f}-{row['decode_tps']['max']:.1f}]  "
+              f"prefill {row['prefill_tps']['median']:>8.1f} "
+              f"[{row['prefill_tps']['min']:.0f}-{row['prefill_tps']['max']:.0f}]")
 
     ok_runs = [r for r in runs if "decode_tps" in r]
-    best = max(ok_runs, key=lambda r: r["decode_tps"]) if ok_runs else {"decode_tps": 0.0}
+    best = max(ok_runs, key=lambda r: r["decode_tps"]["median"]) if ok_runs else None
     conc = []
     if len(args.concurrency) > 1 or args.concurrency[0] > 1:
         prompt = filler(min(args.contexts))
@@ -239,7 +273,8 @@ def main():
         "prefill_definition": "prompt_tokens / time to first token, includes network and queue",
         "runs": runs,
         "concurrency": conc,
-        "best_decode_tps": best["decode_tps"],
+        "best_decode_tps": best["decode_tps"]["median"] if best else None,
+        "tokens_per_word": round(tpw, 3),
         "notes": [args.note] if args.note else [],
         "log_sha256": hashlib.sha256(blob).hexdigest(),
     }

@@ -53,6 +53,16 @@ Fields that matter:
 | `prefill_tps` | `prompt_tokens / ttft`. Includes network and queue time, so it is a floor, not a ceiling |
 | `concurrency[].aggregate_tps` | All streams' completion tokens divided by wall time |
 
+## Why prompts are salted and calibrated
+
+Two bugs this harness hit on its first real runs, both worth knowing.
+
+**The KV cache served a prefix.** Repeats sent the same prompt text, so run two returned 0.09 s TTFT and 85,000 tok/s prefill, which is impossible on hardware that reads memory at 68 GB/s. Every line is now numbered with a random salt generated at startup plus a per-repeat salt, so no two prompts in any run share a prefix.
+
+**The token-per-word ratio was guessed.** The salted line numbers tokenize differently than plain prose, so a requested 8,192 tokens became 9,390 and the 32k run failed with a 400. The harness now sends 500 words first, reads the server's `prompt_tokens`, and sizes the real prompt from that measurement.
+
+Reproduce either one and your prefill numbers are fiction.
+
 ## Four ways to produce a wrong number
 
 1. **Prefix caching.** Repeated filler text gets cached and prefill looks impossibly fast. This generator numbers every line so no two lines share a long prefix. If your server has prefix caching on, say so in the receipt or turn it off for that run.
