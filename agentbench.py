@@ -80,7 +80,10 @@ def run_task(task, base, model, timeout, keep, max_tokens=1024):
         files = sorted(task.get("fixture", {}))
         prompt = task["ask"]
         if files:
-            prompt += "\nFiles present: " + ", ".join(files) + "."
+            # the model has no tools, so every file it needs must be in the prompt;
+            # naming a file it cannot read just invites a phantom tool call
+            blocks = "\n\n".join(f"--- {name} ---\n{task['fixture'][name].rstrip()}" for name in files)
+            prompt += "\n\nFile contents:\n" + blocks
 
         r = labrun.stream_once_text(base, model, SYSTEM, prompt, max_tokens, None, timeout)
         code = extract(r["text"])

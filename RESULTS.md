@@ -89,21 +89,19 @@ So 8 GB holds the model's full trained window. The limit is time, not memory: at
 
 Two depths is not a recall curve. It says the window is real at 8k, not that it holds at 120k.
 
-## A 2.6B model passes 3 of 5 small coding tasks
+## A 2.6B model passes 5 of 5 small coding tasks
 
-`agentbench.py`, five tasks in throwaway directories:
+`agentbench.py`, five tasks in throwaway directories: print a fixed string, sum integers from a file, fix an off-by-one, reverse a string, read a key from JSON. **5 of 5.**
 
-| Task | Result |
-|---|---|
-| print a fixed string | pass |
-| sum integers from a file | pass |
-| reverse a string | pass |
-| fix an off-by-one | fail, no code block |
-| read a key from JSON | fail, no code block |
+**Correction, published rather than quietly replaced.** The first run scored 3 of 5 and that number stood for about ten minutes. The failures were mine. The tasks referred to files without showing their contents, and the model has no tools, so it did the only thing that made sense:
 
-The failures are not syntax errors. The model emits a phantom tool call instead: `<|tool_call_start|>[read(path='/home/gibbon/synthtraces/repos/numbers.txt')]<|tool_call_end|>`, a path that does not exist and a tool it was never given. Stating "you cannot read files, you have no tools" in the system prompt moved which tasks passed but not the score.
+```
+<|tool_call_start|>[read(path='buggy.py')]<|tool_call_end|>
+```
 
-That is the honest floor for this tier: it can generate a correct small file when the task is self-contained, and it gets confused the moment the task references a file it thinks it should read.
+Once each fixture's contents went into the prompt, all five passed. The phantom tool call is still a real behavior worth knowing, and it tells you something about this tier: asked to work on a file it cannot see, a 2.6B model tries to read it and then stops generating. But it was a defect in the benchmark, not in the model, and the benchmark is the thing that had to change.
+
+Receipt: `receipts/agentbench-m1-8gb-20261213T054826Z.json`.
 
 ## What does not work
 
