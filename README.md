@@ -70,6 +70,16 @@ Fields that matter:
 | `prefill_tps` | `prompt_tokens / ttft`. Includes network and queue time, so it is a floor, not a ceiling |
 | `concurrency[].aggregate_tps` | All streams' completion tokens divided by wall time |
 
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Standard library only. The tests run against a mock endpoint in `tests/test_labrun.py`, so they need no model and no GPU. They assert the things that went wrong here first: that a receipt is written, that its hash equals `sha256sum` of the log file, that the concurrency path completes, and that a server sending no usage block fails loudly instead of estimating.
+
+CI runs the same command on Python 3.10 and 3.13, plus `ruff check .`.
+
 ## Why prompts are salted and calibrated
 
 Two bugs this harness hit on its first real runs, both worth knowing.

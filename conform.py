@@ -67,7 +67,8 @@ def check_stream(base, model, timeout):
                              "max_tokens": 48, "temperature": 0}, timeout, stream=True)
     if resp.status != 200:
         detail = resp.read().decode("utf-8", "replace")[:200]
-        resp.close(); conn.close()
+        resp.close()
+        conn.close()
         return False, f"HTTP {resp.status}: {detail}"
     chunks = 0
     usage = None
@@ -89,7 +90,8 @@ def check_stream(base, model, timeout):
             usage = obj["usage"]
         if obj.get("choices"):
             chunks += 1
-    resp.close(); conn.close()
+    resp.close()
+    conn.close()
     if chunks == 0:
         return False, "no chunks"
     if not usage:

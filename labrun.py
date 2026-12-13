@@ -19,7 +19,6 @@ import json
 import os
 import random
 import statistics
-import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -53,8 +52,8 @@ def filler(target_tokens, salt, tokens_per_word):
     return build_text(int(target_tokens * CONTEXT_FILL / tokens_per_word), salt)
 
 
-def calibrate(base, model, api_key, timeout):
-    r = stream_once(base, model, build_text(500, salt=7), 1, api_key, timeout)
+def calibrate(base, model, api_key, timeout, allow_estimate=False):
+    r = stream_once(base, model, build_text(500, salt=7), 1, api_key, timeout, allow_estimate)
     return r["prompt_tokens"] / 500.0
 
 
@@ -64,7 +63,7 @@ def conn_for(parts, timeout):
     return http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout)
 
 
-def stream_once(base, model, prompt, max_tokens, api_key, timeout):
+def stream_once(base, model, prompt, max_tokens, api_key, timeout, allow_estimate=False):
     parts = urlsplit(base)
     path = (parts.path.rstrip("/") if parts.path else "") + "/chat/completions"
     payload = {
@@ -126,9 +125,14 @@ def stream_once(base, model, prompt, max_tokens, api_key, timeout):
     prompt_tokens = usage.get("prompt_tokens")
     source = "server"
     if not prompt_tokens:
+        if not allow_estimate:
+            raise SystemExit("the server sent no usage block, so prompt tokens are unknown. "
+                             "Prefill and context numbers would be guesses. Pass --allow-estimate "
+                             "to record an estimate and label it.")
         prompt_tokens = int(len(prompt) / 3.6)
         source = "estimate"
     completion_tokens = usage.get("completion_tokens") or chunks
+    cached = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
     ttft = started - t0
     span = last_token - started
     decode = ((completion_tokens - 1) / span) if completion_tokens > 1 and span > 0 else 0.0
@@ -136,6 +140,7 @@ def stream_once(base, model, prompt, max_tokens, api_key, timeout):
     return {
         "prompt_tokens": int(prompt_tokens),
         "prompt_tokens_source": source,
+        "cached_tokens": cached,
         "completion_tokens": int(completion_tokens),
         "ttft_s": round(ttft, 3),
         "decode_tps": round(decode, 2),
@@ -195,6 +200,9 @@ def stream_once_text(base, model, system, prompt, max_tokens, api_key, timeout):
     conn.close()
 
     usage = usage or {}
+    if not usage.get("prompt_tokens"):
+        raise SystemExit("the server sent no usage block; prompt tokens are unknown, "
+                         "so any per-token number from this call would be a guess")
     n = usage.get("completion_tokens") or len(text)
     ttft = (started - t0) if started else 0.0
     span = (last_token - started) if started and last_token else 0.0
@@ -207,14 +215,14 @@ def stream_once_text(base, model, system, prompt, max_tokens, api_key, timeout):
     }
 
 
-def run_concurrency(base, model, prompt, max_tokens, api_key, timeout, n):
+def run_concurrency(base, model, prompt, max_tokens, api_key, timeout, n, allow_estimate=False):
     results = []
     errors = []
     lock = threading.Lock()
 
     def worker():
         try:
-            r = stream_once(base, model, prompt, max_tokens, api_key, timeout)
+            r = stream_once(base, model, prompt, max_tokens, api_key, timeout, allow_estimate)
             with lock:
                 results.append(r)
         except BaseException as exc:
@@ -261,6 +269,8 @@ def main():
     p.add_argument("--out", default="receipts")
     p.add_argument("--label", default=None)
     p.add_argument("--note", default=None, help="one line of context stored in the receipt")
+    p.add_argument("--allow-estimate", action="store_true",
+                   help="record an estimated prompt size when the server sends no usage block")
     p.add_argument("--smoke", action="store_true")
     args = p.parse_args()
 
@@ -269,16 +279,18 @@ def main():
         print(json.dumps(r, indent=2))
         return
 
-    tpw = args.tokens_per_word or calibrate(args.base_url, args.model, args.api_key, args.timeout)
+    tpw = args.tokens_per_word or calibrate(args.base_url, args.model, args.api_key,
+                                           args.timeout, args.allow_estimate)
     print(f"calibrated {tpw:.3f} tokens per word")
     log = []
     runs = []
     for ctx in args.contexts:
         try:
-            warm = stream_once(args.base_url, args.model, filler(512, ctx, tpw), 8, args.api_key, args.timeout)
+            warm = stream_once(args.base_url, args.model, filler(512, ctx, tpw), 8,
+                               args.api_key, args.timeout, args.allow_estimate)
             log.append({"kind": "warmup", "result": warm})
             reps = [stream_once(args.base_url, args.model, filler(ctx, ctx * 64 + r + 1, tpw),
-                                args.max_tokens, args.api_key, args.timeout)
+                                args.max_tokens, args.api_key, args.timeout, args.allow_estimate)
                     for r in range(max(1, args.repeats))]
         except SystemExit as exc:
             runs.append({"requested_context": ctx, "error": str(exc)})
@@ -286,8 +298,8 @@ def main():
             print(f"ctx {ctx:>7}  FAILED  {str(exc)[:120]}")
             continue
 
-        def stats(key):
-            vals = [r[key] for r in reps]
+        def stats(key, rows):
+            vals = [r[key] for r in rows]
             return {"median": round(statistics.median(vals), 2),
                     "min": round(min(vals), 2), "max": round(max(vals), 2), "all": vals}
 
@@ -296,12 +308,16 @@ def main():
             "n": len(reps),
             "prompt_tokens": int(statistics.median([r["prompt_tokens"] for r in reps])),
             "prompt_tokens_source": reps[0]["prompt_tokens_source"],
-            "ttft_s": stats("ttft_s"),
-            "decode_tps": stats("decode_tps"),
-            "prefill_tps": stats("prefill_tps"),
+            "cached_tokens": max(r.get("cached_tokens", 0) for r in reps),
+            "ttft_s": stats("ttft_s", reps),
+            "decode_tps": stats("decode_tps", reps),
+            "prefill_tps": stats("prefill_tps", reps),
         }
         runs.append(row)
         log.append({"kind": "context", "result": {"requested_context": ctx, "repeats": reps}})
+        if row["cached_tokens"]:
+            print(f"    warning: {row['cached_tokens']} prompt tokens were served from cache; "
+                  "this row overstates prefill and understates TTFT")
         print(f"ctx {ctx:>7}  prompt {row['prompt_tokens']:>7}  n {row['n']}  "
               f"ttft {row['ttft_s']['median']:>7.2f}s  "
               f"decode {row['decode_tps']['median']:>6.2f} [{row['decode_tps']['min']:.1f}-{row['decode_tps']['max']:.1f}]  "
@@ -317,7 +333,7 @@ def main():
             for n in args.concurrency:
                 prompt = filler(min(args.contexts), min(args.contexts) * 64 + n, tpw)
                 c = run_concurrency(args.base_url, args.model, prompt, args.max_tokens,
-                                    args.api_key, args.timeout, n)
+                                    args.api_key, args.timeout, n, args.allow_estimate)
                 conc.append(c)
                 log.append({"kind": "concurrency", "result": c})
                 print(f"conc {n:>3}  aggregate {c['aggregate_tps']:>7.2f} tok/s  wall {c['wall_s']:.1f}s")
