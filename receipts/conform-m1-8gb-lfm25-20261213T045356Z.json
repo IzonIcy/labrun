@@ -1,0 +1,52 @@
+{
+  "schema": "conform/1",
+  "date": "2026-12-13T04:53:56Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "passed": 7,
+  "total": 7,
+  "results": [
+    {
+      "check": "chat",
+      "pass": true,
+      "detail": "answered",
+      "s": 1.21
+    },
+    {
+      "check": "streaming",
+      "pass": true,
+      "detail": "44 chunks, usage present",
+      "s": 1.6
+    },
+    {
+      "check": "tool_call",
+      "pass": true,
+      "detail": "get_weather {\"city\":\"Warsaw\"}",
+      "s": 3.58
+    },
+    {
+      "check": "no_spurious_tool",
+      "pass": true,
+      "detail": "declined",
+      "s": 3.36
+    },
+    {
+      "check": "parallel_tool_calls",
+      "pass": true,
+      "detail": "2 calls",
+      "s": 3.42
+    },
+    {
+      "check": "json_mode",
+      "pass": true,
+      "detail": "valid JSON",
+      "s": 1.46
+    },
+    {
+      "check": "usage_block",
+      "pass": true,
+      "detail": "prompt_tokens 11",
+      "s": 0.33
+    }
+  ]
+}

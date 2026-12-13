@@ -42,17 +42,23 @@ The 8k row is consistently slower per token than 16k (332 vs 531). That is count
 
 Receipt: `m1-8gb-lfm25-qadq4-20261213T032721Z`. Two agents on an 8 GB Mac each get half the speed. The ceiling is memory bandwidth, and adding a stream does not add bandwidth.
 
-## Tool calling works
+## Endpoint conformance: 7 of 7
 
-Three cases against an OpenAI-compatible `tools` schema, `tool_choice: auto`, temperature 0:
+`conform.py` against the same server. A capability the engine advertises but cannot demonstrate counts as a fail.
 
-| Prompt | Expected | Result |
-|---|---|---|
-| Weather in Warsaw | `get_weather` | pass, `{"city":"Warsaw"}` |
-| Read /etc/hosts | `read_file` | pass, `{"path":"/etc/hosts"}` |
-| Capital of France, no tool | no call | pass |
+| Check | Result |
+|---|---|
+| chat | pass |
+| streaming | pass, 44 chunks, usage block present |
+| tool call | pass, `get_weather {"city":"Warsaw"}` |
+| declines when no tool is needed | pass |
+| **parallel tool calls** | pass, 2 calls in one turn |
+| JSON mode | pass, valid JSON |
+| usage block | pass, `prompt_tokens` reported |
 
-3 of 3, including the case where it should decline. A 2.6B model on 8 GB is enough to drive an agent that calls one tool at a time. It is not enough to plan across many steps, which is what a 14B buys you.
+Receipt: `receipts/conform-m1-8gb-lfm25-20261213T045356Z.json`.
+
+A 2.6B model on 8 GB issues correct tool calls, including two in parallel, and it declines when nothing needs calling. That is enough to drive an agent on narrow, single-step tasks. What 14B buys is not tool calling, it is planning across many steps without losing the thread.
 
 ## What does not work
 
