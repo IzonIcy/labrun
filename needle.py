@@ -106,7 +106,7 @@ def main():
     p.add_argument("--model", required=True)
     p.add_argument("--ctx", type=int, default=32768)
     p.add_argument("--depths", nargs="+", type=float, default=[0.15, 0.5, 0.85])
-    p.add_argument("--max-tokens", type=int, default=64)
+    p.add_argument("--max-tokens", type=int, default=256)
     p.add_argument("--timeout", type=int, default=1800)
     p.add_argument("--out", default="receipts")
     p.add_argument("--label", default=None)
@@ -122,7 +122,7 @@ def main():
         prompt += "\n\nQuestion: what is the access code? Reply with only the code."
         try:
             r = ask(args.base_url, args.model, prompt, args.max_tokens, args.timeout)
-        except Exception as exc:
+        except (Exception, SystemExit) as exc:
             rows.append({"depth": depth, "error": str(exc)[:300]})
             print(f"depth {depth:<5} FAILED  {str(exc)[:90]}")
             continue
@@ -131,7 +131,7 @@ def main():
             "depth": depth,
             "secret": secret,
             "recalled": passed,
-            "reply": r["text"][:200],
+            "reply": r["text"][:400],
             "prompt_tokens": r["prompt_tokens"],
             "ttft_s": r["ttft_s"],
             "decode_tps": r["decode_tps"],
@@ -148,6 +148,7 @@ def main():
         "model": args.model,
         "ctx": args.ctx,
         "tokens_per_word": round(tpw, 3),
+        "max_tokens": args.max_tokens,
         "recalled": passed,
         "total": len(rows),
         "rows": rows,

@@ -1,0 +1,42 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:26:03Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 8192,
+  "tokens_per_word": 1.952,
+  "recalled": 0,
+  "total": 3,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "354T20CQ",
+      "recalled": false,
+      "reply": "The user has provided a long list of lines, each starting with \"L38d6ad6aa3-XX\" and containing the text \"the sensor reads a value that drifts with every pass.\" This is repeated many times (from L38d6a",
+      "prompt_tokens": 7513,
+      "ttft_s": 24.9,
+      "decode_tps": 30.02,
+      "prefill_tps": 301.8
+    },
+    {
+      "depth": 0.5,
+      "secret": "GKKQB0W7",
+      "recalled": false,
+      "reply": "The user has provided a long list of log entries (L38d6ab96a6-1 through L38d6ab96a6-324) that all state \"the sensor reads a value that drifts with every pass.\" The access code is mentioned at the end:",
+      "prompt_tokens": 7514,
+      "ttft_s": 24.45,
+      "decode_tps": 24.97,
+      "prefill_tps": 307.3
+    },
+    {
+      "depth": 0.85,
+      "secret": "SVAL366M",
+      "recalled": false,
+      "reply": "The user has provided a long list of log entries (L38d6aa4d30-1 through L38d6aa4d30-324) that all state \"the sensor reads a value that drifts with every pass.\" The access code is mentioned at the end:",
+      "prompt_tokens": 7512,
+      "ttft_s": 25.48,
+      "decode_tps": 22.86,
+      "prefill_tps": 294.8
+    }
+  ]
+}

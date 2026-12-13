@@ -1,0 +1,16 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:17:47Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 128000,
+  "tokens_per_word": 1.676,
+  "recalled": 0,
+  "total": 1,
+  "rows": [
+    {
+      "depth": 0.5,
+      "error": "HTTP 400: {\"error\":{\"code\":400,\"message\":\"request (128881 tokens) exceeds the available context size (128000 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"n_prompt_tokens\":128881,\"n_ctx\":128000}}"
+    }
+  ]
+}

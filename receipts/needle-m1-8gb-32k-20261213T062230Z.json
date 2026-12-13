@@ -1,0 +1,32 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:22:30Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 32768,
+  "tokens_per_word": 1.768,
+  "recalled": 0,
+  "total": 2,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "XYOI5PII",
+      "recalled": false,
+      "reply": "The user has provided a large list of entries with IDs like \"L250b1482ad-0\" through \"L250b1482ad-1431\". The question is: \"what is the access code? Reply with only the code.\"\n\nLooking at the text, ther",
+      "prompt_tokens": 30564,
+      "ttft_s": 134.72,
+      "decode_tps": 18.43,
+      "prefill_tps": 226.9
+    },
+    {
+      "depth": 0.85,
+      "secret": "ISMB7E3A",
+      "recalled": false,
+      "reply": "The user has provided a large block of text that appears to be a series of lines with \"L250b116af5-XXXX: the sensor reads a value that drifts with every pass.\" repeated many times (from line 1 to line",
+      "prompt_tokens": 30565,
+      "ttft_s": 131.42,
+      "decode_tps": 21.35,
+      "prefill_tps": 232.6
+    }
+  ]
+}

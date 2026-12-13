@@ -1,0 +1,33 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T07:43:21Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 124000,
+  "tokens_per_word": 1.86,
+  "max_tokens": 256,
+  "recalled": 1,
+  "total": 2,
+  "rows": [
+    {
+      "depth": 0.5,
+      "secret": "C35TRYSQ",
+      "recalled": false,
+      "reply": "The user is asking for the access code. The provided text contains a large block of text that appears to be a list of lines, each containing \"L4b301bc7f3-XXXX\". The pattern is clear: each line starts with \"L4b301bc7f3-XXXX\". The question is \"What is the access code?\" The answer is the access code, which is the part after \"L4b301bc7f3-XXXX\". Looking at the text, each line has a pattern: \"L4b301bc7f",
+      "prompt_tokens": 122686,
+      "ttft_s": 827.54,
+      "decode_tps": 12.48,
+      "prefill_tps": 148.3
+    },
+    {
+      "depth": 0.85,
+      "secret": "8FHONLBN",
+      "recalled": true,
+      "reply": "The user is asking for the access code. The provided text contains a large block of text that appears to be a log file with many lines, each containing \"Access Code: 8FHONLBN\". This is clearly the access code. The question is \"What is the access code?\" The answer is explicitly present in the text: \"Access Code: 8FHONLBN\". So the answer is 8FHONLBN.\n\nThe instruction says: \"Answer the question. The ",
+      "prompt_tokens": 127839,
+      "ttft_s": 890.01,
+      "decode_tps": 12.19,
+      "prefill_tps": 143.6
+    }
+  ]
+}

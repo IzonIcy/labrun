@@ -1,0 +1,43 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:30:18Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 8192,
+  "tokens_per_word": 1.768,
+  "max_tokens": 256,
+  "recalled": 3,
+  "total": 3,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "AOGJ22H8",
+      "recalled": true,
+      "reply": "\nThe user has provided a large list of log entries with IDs L704f3741a3-0 through L704f3741a3-320, each stating \"the sensor reads a value that drifts with every pass.\"\n\nThen there is a line: \"The access code is AOGJ22H8. Remember it.\"\n\nThe question is: \"what is the access code? Reply with only the code.\"\n\nSo the access code is explicitly given as \"AOGJ22H8\" in the text. The instruction says to rep",
+      "prompt_tokens": 7915,
+      "ttft_s": 28.58,
+      "decode_tps": 17.89,
+      "prefill_tps": 276.9
+    },
+    {
+      "depth": 0.5,
+      "secret": "UEE2004A",
+      "recalled": true,
+      "reply": "\nThe user has provided a large list of log entries (L704f3281f9-1 through L704f3281f9-357) that all state \"the sensor reads a value that drifts with every pass.\" The access code is mentioned at the end: \"The access code is UEE2004A. Remember it.\"\n\nThe question is: \"what is the access code? Reply with only the code.\"\n\nSo I need to extract the access code from the text. The text explicitly says \"The",
+      "prompt_tokens": 7914,
+      "ttft_s": 28.97,
+      "decode_tps": 22.32,
+      "prefill_tps": 273.2
+    },
+    {
+      "depth": 0.85,
+      "secret": "98P30PT2",
+      "recalled": true,
+      "reply": "The user has provided a long list of log entries (L704f36f25c-0 through L704f36f25c-300) that all state \"the sensor reads a value that drifts with every pass.\" The access code is given as \"98P30PT2\". The question asks: \"what is the access code? Reply with only the code.\"\n\nSo the answer is simply \"98P30PT2\". I need to output only that code, no extra text.98P30PT2",
+      "prompt_tokens": 7915,
+      "ttft_s": 28.84,
+      "decode_tps": 24.9,
+      "prefill_tps": 274.5
+    }
+  ]
+}

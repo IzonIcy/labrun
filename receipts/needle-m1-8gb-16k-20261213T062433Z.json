@@ -1,0 +1,32 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:24:32Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 16384,
+  "tokens_per_word": 1.768,
+  "recalled": 1,
+  "total": 2,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "P9ZP3I2L",
+      "recalled": false,
+      "reply": "\nThe user has provided a long list of entries labeled L57b0842567-0 through L57b0842567-715, each stating \"the sensor reads a value that drifts with every pass.\"\n\nThen at the end, there is a note: \"Th",
+      "prompt_tokens": 15077,
+      "ttft_s": 52.72,
+      "decode_tps": 20.43,
+      "prefill_tps": 286.0
+    },
+    {
+      "depth": 0.85,
+      "secret": "Z8VJ6UK4",
+      "recalled": true,
+      "reply": "The user has provided a long list of entries (L57b08c1725-0 through L57b08c1725-715) that all state \"the sensor reads a value that drifts with every pass.\" The access code is given as \"Z8VJ6UK4\". The ",
+      "prompt_tokens": 15792,
+      "ttft_s": 57.62,
+      "decode_tps": 24.39,
+      "prefill_tps": 274.1
+    }
+  ]
+}

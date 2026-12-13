@@ -85,13 +85,40 @@ What it means for anyone on this hardware: **use Q4_K_M.** It is the fastest of 
 
 `willitfit.py` on the Q4_K_M file: 1.67 GB of weights, 8 KiB of KV per token, 5.53 GB left for cache after overhead, so memory allows about 674,000 tokens. The config says `max_position_embeddings: 131072`.
 
-So 8 GB holds the model's full trained window. The limit is time, not memory: at 450 tok/s prefill, a 131k prompt costs roughly five minutes before the first token. Anyone claiming 8 GB cannot hold long context is measuring the wrong thing.
+So 8 GB holds the model's full trained window. The limit is time, not memory, and the measured cost is worse than a prose estimate: at the 273 tok/s measured up to 32k, a 131k prompt is eight minutes before the first token, and at the 148 tok/s measured at 124k it is fifteen. Anyone claiming 8 GB cannot hold long context is measuring the wrong thing.
 
-## Recall holds at 8k
+One more discrepancy worth recording. llama.cpp clamps the window to `n_ctx_train (128000)` and warns that the request exceeds the trained range, so the effective ceiling is 128,000 tokens, not the 131,072 in the config. A 128,881-token request was rejected outright. Plan against 124,000.
 
-`needle.py`, a random eight-character code planted at 15% and 85% depth: **2 of 2 recalled**, on prompts of 7,199 and 8,273 tokens, 25 to 28 seconds to first token, 22 to 24 tok/s decode.
+## Recall is steady at 8k and 16k, flips at 32k, and lands one of two at 124k
 
-Two depths is not a recall curve. It says the window is real at 8k, not that it holds at 120k.
+`needle.py`, a random eight-character code planted at three depths in a prompt of log-shaped filler, all on the fixed harness:
+
+| Window | Recalled | Samples | Prompt tokens | Time to first token | Prefill |
+|---|---|---|---|---|---|
+| 8k | 3 of 3 | depth 0.15, 0.5, 0.85 | 7,914 to 7,915 | 28 to 29 s | 273 to 277 tok/s |
+| 16k | 2 of 2 | depth 0.15, 0.85 | 14,404 to 15,915 | 52 to 58 s | 273 to 276 |
+| 32k | 4 of 5 | depth 0.15 twice, 0.5, 0.85 twice | 29,131 to 34,863 | 105 to 149 s | 233 to 276 |
+| 124k | 1 of 2 | depth 0.5, 0.85 | 122,686 and 127,839 | 828 and 890 s | 144 to 148 |
+
+Read the counts before the percentages. These are three to five samples per window, and the model is not deterministic even at temperature zero, so a single flip changes the story. What survives that caveat:
+
+Recall held at every sample up to 16k. At 32k it failed two of five, both on the two longest prompts in the set, and a repeat of the same depths passed three of three. At 124k it passed once and failed once, and the failure was the shallower of the two placements.
+
+So the window allocates to 124k and the model can sometimes use it. It does not reliably use it. Anyone depending on a code planted 60,000 tokens back should test their own case rather than trust a window size, and anyone quoting this page should quote the sample counts with it.
+
+Prefill is the clean measurement, because every sample averages over tens of thousands of tokens: it holds near 270 tok/s to 32k, then drops to about 146 at 124k. That is attention cost over a long cache, not memory pressure. The cache is under a gigabyte at 124k and the machine has room for it. Long context on this hardware costs minutes, not bytes.
+
+Decode from these runs is not worth quoting. Each sample generates only about ninety tokens, enough for the model to restate the prompt and then answer, and the per-sample rates ranged from 12 to 25 tok/s with no clean ordering by window. Use the decode figures in `m1-8gb-clean-20261213T060647Z` instead, which come from long generations on a fixed prompt.
+
+Receipts: `receipts/needle-m1-8gb-8192-20261213T063018Z.json`, `-16384-20261213T063242Z`, `-32768-20261213T063753Z`, `-32k-full-20261213T071354Z`, `-124k-20261213T074321Z`.
+
+## Correction: the first recall number was measuring the token budget
+
+An earlier version of this page claimed **2 of 2 at 8k**. That number was produced by a defect in the harness, not by the model.
+
+`needle.py` asked for at most 64 tokens. On a three-word prompt with a known code, the model answered correctly and reported `completion_tokens: 86`. It spends about eighty tokens restating the document before it emits an eight-character code. So the answer never fit in the budget, and generation was cut off mid-sentence at `The user has provided a long list of...`. The earlier passes were the two runs where the preamble happened to run short.
+
+The score was measuring `max_tokens`, not the context window. The default is now 256, every receipt records `max_tokens`, and the table above was produced after the fix. The receipts from the broken era stay committed next to the good ones so the two are distinguishable. They are the four files whose receipt records no `max_tokens`, starting with `receipts/needle-m1-8gb-8k-20261213T062603Z.json` and including the one 128k request the server rejected for exceeding the window.
 
 ## A 2.6B model passes 5 of 5 small coding tasks
 

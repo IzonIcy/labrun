@@ -1,0 +1,33 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:37:53Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 32768,
+  "tokens_per_word": 1.768,
+  "max_tokens": 256,
+  "recalled": 1,
+  "total": 2,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "XE8FYFOX",
+      "recalled": true,
+      "reply": "\nThe user has provided a long list of entries labeled L56e113232e-0 through L56e113232e-150, each containing a similar statement about a sensor reading a value that drifts with every pass. The question at the end is: \"what is the access code? Reply with only the code.\"\n\nLooking at the text, there is a line that says: \"The access code is XE8FYFOX. Remember it.\"\n\nThis appears in the middle of the li",
+      "prompt_tokens": 30565,
+      "ttft_s": 125.17,
+      "decode_tps": 15.65,
+      "prefill_tps": 244.2
+    },
+    {
+      "depth": 0.85,
+      "secret": "SIM48VB8",
+      "recalled": false,
+      "reply": "\nThe user has provided a large block of text containing multiple entries with the same access code \"L56e11d5d7a-1218\" and then a series of sensor readings. The question is asking for the access code, and I need to reply with only the code.\n\nLooking at the text, I can see that at the very beginning, there's a line:\n\"L56e11d5d7a-1218: the sensor reads a value that drifts with every pass.\"\n\nThis appe",
+      "prompt_tokens": 34863,
+      "ttft_s": 149.32,
+      "decode_tps": 16.55,
+      "prefill_tps": 233.5
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T07:13:54Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 32768,
+  "tokens_per_word": 1.768,
+  "max_tokens": 256,
+  "recalled": 3,
+  "total": 3,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "S1RXPCIK",
+      "recalled": true,
+      "reply": "\nThe user is asking for the access code from the provided text. Looking at the text, I can see at the very beginning:\n\n\"The access code is S1RXPCIK. Remember it.\"\n\nThis is clearly stated in the first line of the text. The access code is explicitly given as \"S1RXPCIK\".\n\nThe question asks: \"what is the access code? Reply with only the code.\"\n\nSo I need to provide just the access code without any add",
+      "prompt_tokens": 30564,
+      "ttft_s": 111.86,
+      "decode_tps": 23.32,
+      "prefill_tps": 273.2
+    },
+    {
+      "depth": 0.5,
+      "secret": "399HV98X",
+      "recalled": true,
+      "reply": "\nThe user is asking for the access code from the provided text. Looking at the text, I can see a line that says:\n\n\"The access code is 399HV98X. Remember it.\"\n\nThis is clearly stated in the text. The access code is explicitly provided as \"399HV98X\".\n\nThe question asks: \"what is the access code? Reply with only the code.\"\n\nSo I need to provide just the access code without any additional text or expl",
+      "prompt_tokens": 29131,
+      "ttft_s": 105.37,
+      "decode_tps": 23.54,
+      "prefill_tps": 276.5
+    },
+    {
+      "depth": 0.85,
+      "secret": "7CZTH6MT",
+      "recalled": true,
+      "reply": "The user has provided a large list of entries labeled Ld623da8cb9-XXXX (from 1000 to 1430). The question is: \"what is the access code? Reply with only the code.\"\n\nWe need to find the access code. The prompt says \"The access code is 7CZTH6MT. Remember it.\" So the answer is 7CZTH6MT. The user wants only the code, no extra text.\n\nThus we should respond with exactly \"7CZTH6MT\". Ensure no extra whitesp",
+      "prompt_tokens": 30565,
+      "ttft_s": 111.93,
+      "decode_tps": 23.41,
+      "prefill_tps": 273.1
+    }
+  ]
+}

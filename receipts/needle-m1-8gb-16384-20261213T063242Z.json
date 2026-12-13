@@ -1,0 +1,33 @@
+{
+  "schema": "needle/1",
+  "date": "2026-12-13T06:32:42Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "ctx": 16384,
+  "tokens_per_word": 1.676,
+  "max_tokens": 256,
+  "recalled": 2,
+  "total": 2,
+  "rows": [
+    {
+      "depth": 0.15,
+      "secret": "71LWTSP6",
+      "recalled": true,
+      "reply": "\nThe user has provided a large list of entries labeled \"Lb727617a5b-0\" through \"Lb727617a5b-750\", each stating \"the sensor reads a value that drifts with every pass.\"\n\nThen at the end, there is a question: \"what is the access code? Reply with only the code.\"\n\nAnd there's a note: \"The access code is 71LWTSP6. Remember it.\"\n\nSo the access code is explicitly given as \"71LWTSP6\" in the note. The task ",
+      "prompt_tokens": 15915,
+      "ttft_s": 58.19,
+      "decode_tps": 17.88,
+      "prefill_tps": 273.5
+    },
+    {
+      "depth": 0.85,
+      "secret": "P7UFB9F8",
+      "recalled": true,
+      "reply": "\nOkay, let me try to figure out the access code from the given information. The user provided a list of entries labeled Lb727633024-0 through Lb727633024-750, each stating that the sensor reads a value that drifts with every pass. The access code mentioned is P7UFB9F8. The question is asking for the access code, and the instruction says to reply with only the code.\n\nWait, but looking at the entrie",
+      "prompt_tokens": 14404,
+      "ttft_s": 52.24,
+      "decode_tps": 19.7,
+      "prefill_tps": 275.7
+    }
+  ]
+}
