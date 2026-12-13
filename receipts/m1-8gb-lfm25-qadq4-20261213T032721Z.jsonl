@@ -1,0 +1,8 @@
+{"kind": "warmup", "result": {"completion_tokens": 8, "decode_tps": 30.46, "prefill_tps": 83.7, "prompt_tokens": 14, "prompt_tokens_source": "server", "total_s": 0.398, "ttft_s": 0.167}}
+{"kind": "context", "requested_context": 2048, "result": {"completion_tokens": 128, "decode_tps": 20.88, "prefill_tps": 1772.6, "prompt_tokens": 1834, "prompt_tokens_source": "server", "requested_context": 2048, "total_s": 7.124, "ttft_s": 1.035}}
+{"kind": "warmup", "result": {"completion_tokens": 8, "decode_tps": 28.29, "prefill_tps": 91.8, "prompt_tokens": 14, "prompt_tokens_source": "server", "total_s": 0.4, "ttft_s": 0.152}}
+{"kind": "context", "requested_context": 4096, "result": {"completion_tokens": 128, "decode_tps": 22.32, "prefill_tps": 504.0, "prompt_tokens": 3658, "prompt_tokens_source": "server", "requested_context": 4096, "total_s": 12.95, "ttft_s": 7.258}}
+{"kind": "warmup", "result": {"completion_tokens": 8, "decode_tps": 26.19, "prefill_tps": 111.6, "prompt_tokens": 14, "prompt_tokens_source": "server", "total_s": 0.393, "ttft_s": 0.125}}
+{"kind": "context", "requested_context": 8192, "result": {"completion_tokens": 128, "decode_tps": 22.83, "prefill_tps": 463.4, "prompt_tokens": 7306, "prompt_tokens_source": "server", "requested_context": 8192, "total_s": 21.334, "ttft_s": 15.767}}
+{"kind": "concurrency", "result": {"aggregate_tps": 21.67, "concurrency": 1, "per_stream_tps": [24.6], "ttft_s": [0.742], "wall_s": 5.907}}
+{"kind": "concurrency", "result": {"aggregate_tps": 21.09, "concurrency": 2, "per_stream_tps": [16.24, 21.01], "ttft_s": [4.243, 6.095], "wall_s": 12.141}}

@@ -1,0 +1,79 @@
+{
+  "schema": "labrun/1",
+  "date": "2026-12-13T03:27:21Z",
+  "hardware": "Apple M1 8GB, Macmini9,1, macOS 27.3",
+  "model": "lfm2.5-2.6b",
+  "revision": "84022ce711b28455e8c4fc364ce68c00cf995875",
+  "engine": "llama.cpp 1.1.1 Metal, -fa on, f16 KV, ctx 8192",
+  "kv_type": "f16",
+  "vram_mb": null,
+  "base_url": "http://127.0.0.1:8080/v1",
+  "max_tokens": 128,
+  "decode_definition": "(completion_tokens - 1) / time between first and last streamed token",
+  "prefill_definition": "prompt_tokens / time to first token, includes network and queue",
+  "runs": [
+    {
+      "prompt_tokens": 1834,
+      "prompt_tokens_source": "server",
+      "completion_tokens": 128,
+      "ttft_s": 1.035,
+      "decode_tps": 20.88,
+      "prefill_tps": 1772.6,
+      "total_s": 7.124,
+      "requested_context": 2048
+    },
+    {
+      "prompt_tokens": 3658,
+      "prompt_tokens_source": "server",
+      "completion_tokens": 128,
+      "ttft_s": 7.258,
+      "decode_tps": 22.32,
+      "prefill_tps": 504.0,
+      "total_s": 12.95,
+      "requested_context": 4096
+    },
+    {
+      "prompt_tokens": 7306,
+      "prompt_tokens_source": "server",
+      "completion_tokens": 128,
+      "ttft_s": 15.767,
+      "decode_tps": 22.83,
+      "prefill_tps": 463.4,
+      "total_s": 21.334,
+      "requested_context": 8192
+    }
+  ],
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "wall_s": 5.907,
+      "aggregate_tps": 21.67,
+      "per_stream_tps": [
+        24.6
+      ],
+      "ttft_s": [
+        0.742
+      ]
+    },
+    {
+      "concurrency": 2,
+      "wall_s": 12.141,
+      "aggregate_tps": 21.09,
+      "per_stream_tps": [
+        16.24,
+        21.01
+      ],
+      "ttft_s": [
+        4.243,
+        6.095
+      ]
+    }
+  ],
+  "best_decode_tps": 22.83,
+  "log_sha256": "3ae4166e94664149cf85e2c53400828a360f070b41caa264cfbb8fa59d5e2843",
+  "notes": [
+    "Measured with macOS reporting 25% free memory and 1.7 GB of swap in use, so prefill is depressed by memory pressure.",
+    "Prefill falls from 1,772 tok/s at 1,834 prompt tokens to 504 at 3,658 and 463 at 7,306.",
+    "Two concurrent streams give no aggregate gain (21.67 vs 21.09 tok/s), consistent with a bandwidth-bound machine."
+  ]
+}

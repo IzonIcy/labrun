@@ -23,15 +23,20 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-WORDS_PER_TOKEN = 1.3
+WORDS_PER_TOKEN = 1.35
+CONTEXT_FILL = 0.9
 
 
 def filler(target_tokens):
-    """Unique numbered lines, so prefix caching cannot inflate prefill."""
+    """Unique numbered lines, so prefix caching cannot inflate prefill.
+
+    Fills to 90% of the target because the chat template and the generated
+    tokens also count against the context window.
+    """
     lines = []
     words = 0
     i = 0
-    want = int(target_tokens / WORDS_PER_TOKEN)
+    want = int(target_tokens * CONTEXT_FILL / WORDS_PER_TOKEN)
     while words < want:
         line = f"Line {i}: the sensor reads a value that drifts with every pass."
         lines.append(line)
@@ -177,6 +182,7 @@ def main():
     p.add_argument("--timeout", type=int, default=1800)
     p.add_argument("--out", default="receipts")
     p.add_argument("--label", default=None)
+    p.add_argument("--note", default=None, help="one line of context stored in the receipt")
     p.add_argument("--smoke", action="store_true")
     args = p.parse_args()
 
@@ -189,9 +195,15 @@ def main():
     runs = []
     for ctx in args.contexts:
         prompt = filler(ctx)
-        warm = stream_once(args.base_url, args.model, "Warmup.", 8, args.api_key, args.timeout)
-        log.append({"kind": "warmup", "result": warm})
-        r = stream_once(args.base_url, args.model, prompt, args.max_tokens, args.api_key, args.timeout)
+        try:
+            warm = stream_once(args.base_url, args.model, "Warmup.", 8, args.api_key, args.timeout)
+            log.append({"kind": "warmup", "result": warm})
+            r = stream_once(args.base_url, args.model, prompt, args.max_tokens, args.api_key, args.timeout)
+        except SystemExit as exc:
+            runs.append({"requested_context": ctx, "error": str(exc)})
+            log.append({"kind": "context", "requested_context": ctx, "error": str(exc)})
+            print(f"ctx {ctx:>7}  FAILED  {str(exc)[:120]}")
+            continue
         r["requested_context"] = ctx
         runs.append(r)
         log.append({"kind": "context", "requested_context": ctx, "result": r})
@@ -199,7 +211,8 @@ def main():
               f"ttft {r['ttft_s']:>7.2f}s  decode {r['decode_tps']:>6.2f}  "
               f"prefill {r['prefill_tps']:>8.1f}")
 
-    best = max(runs, key=lambda r: r["decode_tps"])
+    ok_runs = [r for r in runs if "decode_tps" in r]
+    best = max(ok_runs, key=lambda r: r["decode_tps"]) if ok_runs else {"decode_tps": 0.0}
     conc = []
     if len(args.concurrency) > 1 or args.concurrency[0] > 1:
         prompt = filler(min(args.contexts))
@@ -227,6 +240,7 @@ def main():
         "runs": runs,
         "concurrency": conc,
         "best_decode_tps": best["decode_tps"],
+        "notes": [args.note] if args.note else [],
         "log_sha256": hashlib.sha256(blob).hexdigest(),
     }
 
