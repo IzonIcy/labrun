@@ -77,6 +77,34 @@ Cause unknown. Candidates: a llama.cpp 1.1.1 conversion issue on LFM2's hybrid c
 
 What it means for anyone on this hardware: **use Q4_K_M.** It is the fastest of the high-quality options, the smallest, and it measured best. Do not assume Q8_0 is the safe choice on this architecture.
 
+## The model was trained for 131k, not 32k
+
+`willitfit.py` on the Q4_K_M file: 1.67 GB of weights, 8 KiB of KV per token, 5.53 GB left for cache after overhead, so memory allows about 674,000 tokens. The config says `max_position_embeddings: 131072`.
+
+So 8 GB holds the model's full trained window. The limit is time, not memory: at 450 tok/s prefill, a 131k prompt costs roughly five minutes before the first token. Anyone claiming 8 GB cannot hold long context is measuring the wrong thing.
+
+## Recall holds at 8k
+
+`needle.py`, a random eight-character code planted at 15% and 85% depth: **2 of 2 recalled**, on prompts of 7,199 and 8,273 tokens, 25 to 28 seconds to first token, 22 to 24 tok/s decode.
+
+Two depths is not a recall curve. It says the window is real at 8k, not that it holds at 120k.
+
+## A 2.6B model passes 3 of 5 small coding tasks
+
+`agentbench.py`, five tasks in throwaway directories:
+
+| Task | Result |
+|---|---|
+| print a fixed string | pass |
+| sum integers from a file | pass |
+| reverse a string | pass |
+| fix an off-by-one | fail, no code block |
+| read a key from JSON | fail, no code block |
+
+The failures are not syntax errors. The model emits a phantom tool call instead: `<|tool_call_start|>[read(path='/home/gibbon/synthtraces/repos/numbers.txt')]<|tool_call_end|>`, a path that does not exist and a tool it was never given. Stating "you cannot read files, you have no tools" in the system prompt moved which tasks passed but not the score.
+
+That is the honest floor for this tier: it can generate a correct small file when the task is self-contained, and it gets confused the moment the task references a file it thinks it should read.
+
 ## What does not work
 
 `-ctk f8_e4m3 -ctv f8_e4m3` aborts at load on Metal:

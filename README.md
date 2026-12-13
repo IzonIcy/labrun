@@ -8,6 +8,21 @@ Python 3 standard library only, no install step, so it runs the same on your Mac
 
 Start with [RESULTS.md](RESULTS.md) for what the harness has measured so far.
 
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `labrun.py` | Benchmark an endpoint across contexts and concurrency, write a receipt |
+| `conform.py` | Seven capability checks: streaming, tools, parallel calls, JSON mode |
+| `willitfit.py` | Does a model fit, how much context, what decode ceiling the bandwidth implies |
+| `needle.py` | Plant a code at several depths and check whether the model recalls it |
+| `agentbench.py` | Five small coding tasks in a temp dir, deleted afterwards |
+| `labdiff.py` | Two receipts in, a delta table out |
+| `emit_recipe.py` | Receipt to local-ai-registry recipe |
+| `watt.py` | powermetrics log to joules per token and dollars per million |
+
+Every one of them writes the same receipt envelope, so the outputs compare.
+
 ## Smoke test first
 
 ```bash

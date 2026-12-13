@@ -1,0 +1,21 @@
+{
+  "schema": "willitfit/1",
+  "date": "2026-12-13T05:40:42Z",
+  "repo": "LiquidAI/LFM2.5-2.6B-GGUF",
+  "revision": "main",
+  "weights_gb": 1.674,
+  "weights_kind": "gguf",
+  "layers": 30,
+  "attention_layers_counted": 8,
+  "kv_heads": 8,
+  "head_dim": 64,
+  "kv_bytes": 1.0,
+  "kv_kib_per_token": 8.0,
+  "memory_gb": 8.0,
+  "overhead_gb": 0.8,
+  "max_context_tokens": 674505,
+  "trained_context_tokens": 131072,
+  "usable_context_tokens": 131072,
+  "decode_ceiling_tps": 40.8,
+  "config_found": true
+}

@@ -144,6 +144,69 @@ def stream_once(base, model, prompt, max_tokens, api_key, timeout):
     }
 
 
+def stream_once_text(base, model, system, prompt, max_tokens, api_key, timeout):
+    """Same call as stream_once, but keeps the reply text. Used by the evals."""
+    parts = urlsplit(base)
+    path = (parts.path.rstrip("/") if parts.path else "") + "/chat/completions"
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}] if system else [{"role": "user", "content": prompt}]
+    payload = {"model": model, "messages": messages, "max_tokens": max_tokens,
+               "temperature": 0, "stream": True, "stream_options": {"include_usage": True}}
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    conn = conn_for(parts, timeout)
+    t0 = time.perf_counter()
+    conn.request("POST", path, body=json.dumps(payload).encode(), headers=headers)
+    resp = conn.getresponse()
+    if resp.status != 200:
+        detail = resp.read().decode("utf-8", "replace")[:1500]
+        conn.close()
+        raise SystemExit(f"HTTP {resp.status} {path}: {detail}")
+
+    text = []
+    started = last_token = None
+    usage = None
+    while True:
+        line = resp.readline()
+        if not line:
+            break
+        line = line.strip()
+        if not line.startswith(b"data:"):
+            continue
+        data = line[5:].strip()
+        if data == b"[DONE]":
+            break
+        try:
+            obj = json.loads(data)
+        except json.JSONDecodeError:
+            continue
+        if obj.get("usage"):
+            usage = obj["usage"]
+        for choice in obj.get("choices") or []:
+            delta = choice.get("delta") or {}
+            piece = delta.get("content") or delta.get("reasoning_content")
+            if piece:
+                now = time.perf_counter()
+                started = started or now
+                last_token = now
+                text.append(piece)
+    resp.close()
+    conn.close()
+
+    usage = usage or {}
+    n = usage.get("completion_tokens") or len(text)
+    ttft = (started - t0) if started else 0.0
+    span = (last_token - started) if started and last_token else 0.0
+    return {
+        "text": "".join(text),
+        "prompt_tokens": usage.get("prompt_tokens"),
+        "completion_tokens": n,
+        "ttft_s": round(ttft, 2),
+        "decode_tps": round((n - 1) / span, 2) if n > 1 and span > 0 else 0.0,
+    }
+
+
 def run_concurrency(base, model, prompt, max_tokens, api_key, timeout, n):
     results = []
     errors = []

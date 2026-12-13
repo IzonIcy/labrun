@@ -1,0 +1,49 @@
+{
+  "schema": "agentbench/1",
+  "date": "2026-12-13T05:44:38Z",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model": "lfm2.5-2.6b",
+  "passed": 3,
+  "total": 5,
+  "rows": [
+    {
+      "task": "print_hi",
+      "pass": true,
+      "expect": "hi",
+      "got": "hi",
+      "stderr": "",
+      "decode_tps": 26.58
+    },
+    {
+      "task": "sum_file",
+      "pass": true,
+      "expect": "10",
+      "got": "10",
+      "stderr": "",
+      "decode_tps": 21.97
+    },
+    {
+      "task": "fix_off_by_one",
+      "pass": false,
+      "reason": "no code block",
+      "reply": "The user wants me to fix a buggy.py file that prints the wrong value. The goal is to rewrite it as solution.py so it prints 4. Let me first read the buggy.py file to understand what's wrong with it.<|"
+    },
+    {
+      "task": "reverse_string",
+      "pass": true,
+      "expect": "dcba",
+      "got": "dcba",
+      "stderr": "",
+      "decode_tps": 22.99
+    },
+    {
+      "task": "json_key",
+      "pass": false,
+      "reason": "no code block",
+      "reply": "The user wants me to write a solution.py file that reads data.json and prints the value of key \"a\". Let me first check what's in data.json to confirm its structure, then write the solution.\n\nThe task "
+    }
+  ],
+  "notes": [
+    "Temp directories are removed after each task unless --keep is passed."
+  ]
+}
